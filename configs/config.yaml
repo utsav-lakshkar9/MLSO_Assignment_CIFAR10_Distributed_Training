@@ -1,0 +1,52 @@
+# MLSO CIFAR-10 training configuration
+# Initial parameters; subject to pilot validation.
+
+project:
+  name: cifar10_distributed_training
+  seed: 42
+
+data:
+  root: data
+  dataset: CIFAR10
+  num_classes: 10
+  image_size: 32
+  num_workers: 2
+  download: true
+  pin_memory: true
+
+model:
+  name: resnet18
+  pretrained: false
+
+training:
+  epochs: 30
+  global_batch_size: 128
+  learning_rate: 0.1
+  momentum: 0.9
+  weight_decay: 0.0005
+  optimizer: sgd
+  scheduler: cosine_annealing
+  loss_function: cross_entropy
+  precision: fp32
+  device: auto
+  deterministic: false
+
+distributed:
+  world_size: 1
+  backend: auto
+  strategy: ddp
+
+benchmark:
+  repetitions: 3
+  warmup_epochs: 1
+  profile_communication: false
+
+smoke_test:
+  epochs: 1
+  max_batches: 5
+
+output:
+  results_dir: results
+  checkpoint_dir: checkpoints
+  save_checkpoint: true
+  log_interval: 50

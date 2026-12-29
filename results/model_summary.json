@@ -1,0 +1,63 @@
+{
+  "model": {
+    "architecture": "ResNet",
+    "total_parameters": 11173962,
+    "trainable_parameters": 11173962,
+    "non_trainable_parameters": 0,
+    "parameter_memory_bytes": 44695848,
+    "parameter_memory_mib": 42.625282287597656,
+    "buffer_memory_bytes": 38560,
+    "model_state_memory_mib": 42.66205596923828
+  },
+  "verification": [
+    {
+      "device": "cpu",
+      "input_shape": [
+        4,
+        3,
+        32,
+        32
+      ],
+      "output_shape": [
+        4,
+        10
+      ],
+      "loss": 2.2195959091186523,
+      "forward_pass": "passed",
+      "backward_pass": "passed",
+      "gradients_valid": true
+    },
+    {
+      "device": "mps",
+      "input_shape": [
+        4,
+        3,
+        32,
+        32
+      ],
+      "output_shape": [
+        4,
+        10
+      ],
+      "loss": 2.2759337425231934,
+      "forward_pass": "passed",
+      "backward_pass": "passed",
+      "gradients_valid": true
+    }
+  ],
+  "system": {
+    "python_version": "3.12.16",
+    "platform": "macOS-26.7.3-arm64-arm-64bit",
+    "architecture": "arm64",
+    "processor": "arm",
+    "torch_version": "2.16.0",
+    "cuda_available": false,
+    "cuda_version": null,
+    "cuda_device_count": 0,
+    "cuda_devices": [],
+    "mps_available": true,
+    "distributed_available": true,
+    "gloo_available": true,
+    "nccl_available": false
+  }
+}

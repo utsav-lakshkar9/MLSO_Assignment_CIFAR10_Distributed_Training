@@ -221,3 +221,18 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# MLSO assignment datasets
+/data/
+
+# Model checkpoints
+*.pt
+*.pth
+*.ckpt
+
+# Local experiment artifacts
+/profiler_traces/
+/checkpoints/
+
+# macOS metadata
+.DS_Store
