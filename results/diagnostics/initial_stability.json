@@ -1,0 +1,48 @@
+{
+  "experiment": "initial_learning_rate_stability",
+  "experiment_type": "development_diagnostic",
+  "platform": "Apple M4",
+  "device": "mps",
+  "precision": "fp32",
+  "num_workers": 0,
+  "training_batches": 5,
+  "evaluation_batches": 5,
+  "training_samples": 640,
+  "evaluation_samples": 640,
+  "results": [
+    {
+      "learning_rate": 0.1,
+      "training_loss": 5.1304443359375,
+      "training_accuracy": 8.28125,
+      "evaluation_loss": 167.68948974609376,
+      "evaluation_accuracy": 8.59375,
+      "training_time_seconds": 1.2076443750002,
+      "evaluation_time_seconds": 0.2871060000002217
+    },
+    {
+      "learning_rate": 0.01,
+      "training_loss": 2.352216339111328,
+      "training_accuracy": 10.15625,
+      "evaluation_loss": 2.309504508972168,
+      "evaluation_accuracy": 11.40625,
+      "training_time_seconds": 1.031558041000153,
+      "evaluation_time_seconds": 0.2879040829998303
+    },
+    {
+      "learning_rate": 0.001,
+      "training_loss": 2.3747016906738283,
+      "training_accuracy": 10.9375,
+      "evaluation_loss": 2.3019447326660156,
+      "evaluation_accuracy": 11.875,
+      "training_time_seconds": 1.0640045420000206,
+      "evaluation_time_seconds": 0.28594433300031596
+    }
+  ],
+  "limitations": [
+    "Single run per learning rate",
+    "Only five training batches",
+    "Partial test dataset evaluation",
+    "Not a formal benchmark",
+    "Not suitable for final hyperparameter selection"
+  ]
+}

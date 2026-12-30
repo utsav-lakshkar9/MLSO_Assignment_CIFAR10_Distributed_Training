@@ -12,11 +12,12 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader, TensorDataset
 
 from src.config import load_config
+from src.metrics import calculate_epoch_metrics
 from src.train_baseline import (
+    add_cumulative_times,
     build_criterion,
     build_optimizer,
     build_scheduler,
-    calculate_epoch_metrics,
     main,
     run_training,
     train_one_epoch,
@@ -194,19 +195,12 @@ def test_invalid_batch_limit(config, model, loader, limit):
         )
 
 
-def test_empty_loader(config, model):
+def test_empty_loader(config, model, empty_loader):
     """Reject epochs without training samples."""
-    dataset = TensorDataset(
-        torch.empty(0, 3, 32, 32),
-        torch.empty(0, dtype=torch.long),
-    )
-
-    loader = DataLoader(dataset, batch_size=4)
-
     with pytest.raises(ValueError, match="No training samples"):
         train_one_epoch(
             model,
-            loader,
+            empty_loader,
             build_optimizer(model, config),
             build_criterion(config),
             torch.device("cpu"),
@@ -238,8 +232,12 @@ def test_training_workflow(config, model, loader, smoke_test):
 
     for metrics in history:
         assert metrics["samples"] == expected_samples
+        assert metrics["test_samples"] == expected_samples
         assert metrics["device"] == "cpu"
         assert metrics["smoke_test"] is smoke_test
+        assert 0 <= metrics["test_accuracy"] <= 100
+        assert metrics["test_loss"] >= 0
+        assert metrics["evaluation_time_seconds"] > 0
 
     assert history[0]["learning_rate"] == 0.1
 
@@ -355,3 +353,43 @@ def test_module_entry_point(monkeypatch):
         )
 
     assert error.value.code == 0
+
+
+def test_cumulative_times_first_epoch():
+    """Verify cumulative timing for the first epoch."""
+    metrics = {
+        "epoch_time_seconds": 10.0,
+        "evaluation_time_seconds": 2.0,
+    }
+
+    add_cumulative_times(metrics, [])
+
+    assert metrics["cumulative_training_time_seconds"] == 10.0
+
+    assert metrics["cumulative_evaluation_time_seconds"] == 2.0
+
+    assert metrics["cumulative_epoch_time_seconds"] == 12.0
+
+
+def test_cumulative_times_multiple_epochs():
+    """Verify cumulative timing across multiple epochs."""
+    history = [
+        {
+            "cumulative_training_time_seconds": 10.0,
+            "cumulative_evaluation_time_seconds": 2.0,
+            "cumulative_epoch_time_seconds": 12.0,
+        }
+    ]
+
+    metrics = {
+        "epoch_time_seconds": 8.0,
+        "evaluation_time_seconds": 3.0,
+    }
+
+    add_cumulative_times(metrics, history)
+
+    assert metrics["cumulative_training_time_seconds"] == 18.0
+
+    assert metrics["cumulative_evaluation_time_seconds"] == 5.0
+
+    assert metrics["cumulative_epoch_time_seconds"] == 23.0
