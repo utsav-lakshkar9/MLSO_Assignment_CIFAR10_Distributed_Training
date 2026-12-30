@@ -3,6 +3,8 @@
 import argparse
 import json
 from itertools import islice
+from pathlib import Path
+from time import perf_counter
 from typing import Any
 
 import torch
@@ -11,6 +13,7 @@ from torch.optim import SGD
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 
+from src.checkpoint import save_checkpoint
 from src.config import DEFAULT_CONFIG_PATH, load_config
 from src.dataset import (
     create_test_loader,
@@ -18,6 +21,7 @@ from src.dataset import (
     get_datasets,
 )
 from src.evaluate import evaluate_model
+from src.experiment_logger import ExperimentLogger
 from src.metrics import EpochMetrics, move_batch_to_device
 from src.model import build_model
 from src.utils import (
@@ -207,15 +211,39 @@ def add_cumulative_times(
     )
 
 
-def run_training(
+def persist_epoch(
+    trainer: BaselineTrainer,
+    logger: ExperimentLogger,
     config: dict[str, Any],
+    metrics: dict[str, Any],
+) -> None:
+    """Persist epoch metrics and optional checkpoint."""
+    logger.log_epoch(metrics)
+
+    if config["output"]["save_checkpoint"]:
+        checkpoint_path = (
+            Path(config["output"]["checkpoint_dir"])
+            / "baseline"
+            / logger.run_id
+            / "latest.pt"
+        )
+
+        save_checkpoint(
+            checkpoint_path,
+            model=trainer.model,
+            optimizer=trainer.optimizer,
+            scheduler=trainer.scheduler,
+            metrics=metrics,
+        )
+
+
+def execute_training(
+    config: dict[str, Any],
+    logger: ExperimentLogger,
     *,
     smoke_test: bool = False,
 ) -> list[dict[str, Any]]:
-    """Execute the single-device training workflow."""
-    if config["distributed"]["world_size"] != 1:
-        raise ValueError("Baseline training requires world size 1.")
-
+    """Execute training and persist completed epochs."""
     settings = config["training"]
 
     set_seed(
@@ -227,22 +255,75 @@ def run_training(
 
     epochs = config["smoke_test"]["epochs"] if smoke_test else settings["epochs"]
 
+    max_batches = config["smoke_test"]["max_batches"] if smoke_test else None
+
     history = []
 
     for epoch in range(1, epochs + 1):
         metrics = trainer.run_epoch(
             epoch,
             smoke_test=smoke_test,
-            max_batches=(config["smoke_test"]["max_batches"] if smoke_test else None),
+            max_batches=max_batches,
+        )
+
+        metrics["evaluation_is_partial"] = metrics["test_samples"] < len(
+            trainer.test_loader.dataset
         )
 
         add_cumulative_times(metrics, history)
+
+        persist_epoch(
+            trainer,
+            logger,
+            config,
+            metrics,
+        )
 
         history.append(metrics)
 
         print(json.dumps(metrics, indent=2))
 
     return history
+
+
+def run_training(
+    config: dict[str, Any],
+    *,
+    smoke_test: bool = False,
+) -> list[dict[str, Any]]:
+    """Execute and persist a single-device experiment."""
+    if config["distributed"]["world_size"] != 1:
+        raise ValueError("Baseline training requires world size 1.")
+
+    start_time = perf_counter()
+
+    logger = ExperimentLogger(
+        config,
+        experiment_type="baseline",
+        smoke_test=smoke_test,
+    )
+
+    print("Run ID:", logger.run_id)
+    print("Results directory:", logger.run_dir)
+
+    status = "failed"
+
+    try:
+        history = execute_training(
+            config,
+            logger,
+            smoke_test=smoke_test,
+        )
+
+        status = "completed"
+
+        return history
+
+    finally:
+        logger.finalize(
+            elapsed_time_seconds=(perf_counter() - start_time),
+            status=status,
+        )
 
 
 def main() -> None:

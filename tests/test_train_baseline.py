@@ -25,14 +25,18 @@ from src.train_baseline import (
 
 
 @pytest.fixture(name="config")
-def fixture_config():
-    """Provide a lightweight training configuration."""
+def fixture_config(tmp_path):
+    """Provide an isolated lightweight training configuration."""
     settings = load_config()
     settings["data"]["num_workers"] = 0
     settings["training"]["global_batch_size"] = 4
     settings["training"]["device"] = "cpu"
     settings["training"]["epochs"] = 2
     settings["smoke_test"]["max_batches"] = 2
+
+    settings["output"]["results_dir"] = str(tmp_path / "results")
+
+    settings["output"]["checkpoint_dir"] = str(tmp_path / "checkpoints")
 
     return settings
 
