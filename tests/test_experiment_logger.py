@@ -188,3 +188,85 @@ def test_finalize_failed(logger):
     assert summary["status"] == "failed"
     assert summary["epochs_completed"] == 0
     assert summary["final_metrics"] is None
+
+
+def test_csv_line_endings(logger):
+    """Verify CSV files use consistent LF line endings."""
+    logger.log_epoch({"epoch": 1, "loss": 2.0})
+
+    content = (logger.run_dir / "metrics.csv").read_bytes()
+
+    assert b"\r" not in content
+    assert content == b"epoch,loss\n1,2.0\n"
+
+
+@pytest.mark.parametrize(
+    "invalid_loss",
+    [
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        {"nested_loss": float("nan")},
+    ],
+)
+@pytest.mark.parametrize("has_history", [True, False])
+def test_invalid_metrics_preserve_history(logger, invalid_loss, has_history):
+    """Reject invalid metrics without corrupting history."""
+    if has_history:
+        logger.log_epoch({"epoch": 1, "loss": 2.0})
+
+    previous_history = list(logger.history)
+
+    metrics_path = logger.run_dir / "metrics.json"
+    csv_path = logger.run_dir / "metrics.csv"
+
+    previous_files = {
+        path: path.read_bytes() for path in (metrics_path, csv_path) if path.exists()
+    }
+
+    with pytest.raises(ValueError):
+        logger.log_epoch({"epoch": 2, "loss": invalid_loss})
+
+    assert logger.history == previous_history
+
+    for path in (metrics_path, csv_path):
+        if path in previous_files:
+            assert path.read_bytes() == previous_files[path]
+        else:
+            assert not path.exists()
+
+    logger.finalize(
+        elapsed_time_seconds=1.0,
+        status="failed",
+    )
+
+    summary = json.loads((logger.run_dir / "summary.json").read_text(encoding="utf-8"))
+
+    assert summary["status"] == "failed"
+    assert summary["epochs_completed"] == len(previous_history)
+    assert summary["final_metrics"] == (
+        previous_history[-1] if previous_history else None
+    )
+
+
+def test_logging_after_invalid_metrics(logger):
+    """Allow valid logging after a rejected metric record."""
+    logger.log_epoch({"epoch": 1, "loss": 2.0})
+
+    with pytest.raises(ValueError):
+        logger.log_epoch({"epoch": 2, "loss": float("nan")})
+
+    logger.log_epoch({"epoch": 2, "loss": 1.5})
+
+    expected = [
+        {"epoch": 1, "loss": 2.0},
+        {"epoch": 2, "loss": 1.5},
+    ]
+
+    assert logger.history == expected
+
+    persisted = json.loads(
+        (logger.run_dir / "metrics.json").read_text(encoding="utf-8")
+    )
+
+    assert persisted == expected

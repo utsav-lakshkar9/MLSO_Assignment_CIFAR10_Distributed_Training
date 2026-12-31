@@ -134,3 +134,4 @@ def test_checkpoint_replacement(tmp_path):
 
     assert checkpoint["epoch"] == 2
     assert len(list(tmp_path.glob("*.pt"))) == 1
+    assert not path.with_suffix(".pt.tmp").exists()

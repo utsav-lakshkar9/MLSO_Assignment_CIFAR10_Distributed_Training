@@ -1,5 +1,6 @@
 """Shared training and evaluation metrics."""
 
+import math
 from time import perf_counter
 from typing import Any
 
@@ -15,17 +16,37 @@ def calculate_epoch_metrics(
     total_batches: int,
     elapsed_time: float,
 ) -> dict[str, Any]:
-    """Calculate sample-weighted epoch performance metrics."""
-    if total_samples == 0:
+    """Calculate and validate sample-weighted epoch metrics."""
+    if total_samples <= 0:
         raise ValueError("No training samples processed.")
 
+    if total_batches <= 0:
+        raise ValueError("No batches processed.")
+
+    if not math.isfinite(elapsed_time) or elapsed_time <= 0:
+        raise ValueError("Elapsed time must be positive and finite.")
+
+    loss = total_loss.item() / total_samples
+    correct = total_correct.item()
+
+    if not math.isfinite(loss) or loss < 0:
+        raise ValueError("Epoch loss must be nonnegative and finite.")
+
+    if not 0 <= correct <= total_samples:
+        raise ValueError("Correct prediction count is invalid.")
+
+    throughput = total_samples / elapsed_time
+
+    if not math.isfinite(throughput) or throughput <= 0:
+        raise ValueError("Throughput must be positive and finite.")
+
     return {
-        "loss": total_loss.item() / total_samples,
-        "accuracy": (100.0 * total_correct.item() / total_samples),
+        "loss": loss,
+        "accuracy": 100.0 * correct / total_samples,
         "samples": total_samples,
         "batches": total_batches,
         "epoch_time_seconds": elapsed_time,
-        "throughput_images_per_second": (total_samples / elapsed_time),
+        "throughput_images_per_second": throughput,
     }
 
 

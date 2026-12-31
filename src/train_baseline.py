@@ -14,7 +14,7 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 
 from src.checkpoint import save_checkpoint
-from src.config import DEFAULT_CONFIG_PATH, load_config
+from src.config import DEFAULT_CONFIG_PATH, load_config, validate_config
 from src.dataset import (
     create_test_loader,
     create_train_loader,
@@ -292,6 +292,8 @@ def run_training(
     smoke_test: bool = False,
 ) -> list[dict[str, Any]]:
     """Execute and persist a single-device experiment."""
+    validate_config(config)
+
     if config["distributed"]["world_size"] != 1:
         raise ValueError("Baseline training requires world size 1.")
 
@@ -306,8 +308,6 @@ def run_training(
     print("Run ID:", logger.run_id)
     print("Results directory:", logger.run_dir)
 
-    status = "failed"
-
     try:
         history = execute_training(
             config,
@@ -315,15 +315,26 @@ def run_training(
             smoke_test=smoke_test,
         )
 
-        status = "completed"
+    except BaseException as error:
+        status = "interrupted" if isinstance(error, KeyboardInterrupt) else "failed"
 
-        return history
+        try:
+            logger.finalize(
+                elapsed_time_seconds=perf_counter() - start_time,
+                status=status,
+            )
 
-    finally:
-        logger.finalize(
-            elapsed_time_seconds=(perf_counter() - start_time),
-            status=status,
-        )
+        except (OSError, ValueError, TypeError, RuntimeError) as finalization_error:
+            error.add_note(f"Experiment finalization failed: {finalization_error}")
+
+        raise
+
+    logger.finalize(
+        elapsed_time_seconds=perf_counter() - start_time,
+        status="completed",
+    )
+
+    return history
 
 
 def main() -> None:

@@ -1,0 +1,102 @@
+{
+  "validation_date": "2026-12-31",
+  "purpose": "Development reproducibility validation",
+  "formal_benchmark": false,
+  "environment": {
+    "platform": "macOS 26.7.3 arm64",
+    "processor": "Apple M4",
+    "memory_gb": 16,
+    "python": "3.12.16",
+    "torch": "2.16.0",
+    "torchvision": "0.29.2",
+    "direct_dependencies_checked": 13,
+    "direct_dependencies_matched": 13,
+    "snapshot_packages_checked": 47,
+    "snapshot_packages_matched": 47,
+    "broken_dependencies": 0
+  },
+  "random_seed_validation": {
+    "seed": 42,
+    "python_rng": true,
+    "numpy_rng": true,
+    "torch_rng": true,
+    "model_initialization": true,
+    "different_seed_validation": true,
+    "deterministic_mode_activation": true,
+    "deterministic_mode_deactivation": true
+  },
+  "dataloader_validation": {
+    "num_workers": 2,
+    "training_samples": 50000,
+    "test_samples": 10000,
+    "same_seed_training_batches": true,
+    "different_seed_training_batches": true,
+    "evaluation_batch_reproducibility": true,
+    "seed_independent_evaluation": true,
+    "distributed_sampler": {
+      "world_size_2": {
+        "samples_per_rank": 25000,
+        "total_unique_samples": 50000,
+        "repeatable_partitions": true,
+        "equal_partition_sizes": true,
+        "non_overlapping_partitions": true,
+        "epoch_dependent_shuffling": true,
+        "epoch_reset_reproducibility": true
+      },
+      "world_size_4": {
+        "samples_per_rank": 12500,
+        "total_unique_samples": 50000,
+        "repeatable_partitions": true,
+        "equal_partition_sizes": true,
+        "non_overlapping_partitions": true,
+        "epoch_dependent_shuffling": true,
+        "epoch_reset_reproducibility": true
+      }
+    }
+  },
+  "checkpoint_validation": {
+    "cpu": {
+      "run_ids": [
+        "20261230T155759Z_e14df094",
+        "20261231T091859Z_3bf97ba3"
+      ],
+      "completed_runs": true,
+      "configuration_match": true,
+      "system_information_match": true,
+      "numerical_metrics_match": true,
+      "model_state_match": true,
+      "optimizer_state_match": true,
+      "scheduler_state_match": true,
+      "checkpoint_epoch_match": true,
+      "model_state_tensors": 122,
+      "mismatched_model_tensors": []
+    },
+    "mps": {
+      "run_ids": [
+        "20261230T155830Z_031767a3",
+        "20261231T092056Z_ed4ddb0a"
+      ],
+      "completed_runs": true,
+      "configuration_match": true,
+      "system_information_match": true,
+      "numerical_metrics_match": true,
+      "model_state_match": true,
+      "optimizer_state_match": true,
+      "scheduler_state_match": true,
+      "checkpoint_epoch_match": true,
+      "model_state_tensors": 122,
+      "mismatched_model_tensors": []
+    }
+  },
+  "limitations": [
+    "Validation is limited to the recorded local environment.",
+    "Smoke tests processed five training and five evaluation batches.",
+    "Cross-device numerical equivalence was not established.",
+    "Full-training reproducibility was not tested.",
+    "Distributed samplers were tested without launching DDP processes.",
+    "CUDA execution remains unverified.",
+    "Timing and throughput were excluded from exact equality checks.",
+    "Checkpoint file byte equality was not tested.",
+    "Evidence was consolidated from observed terminal diagnostics."
+  ]
+}

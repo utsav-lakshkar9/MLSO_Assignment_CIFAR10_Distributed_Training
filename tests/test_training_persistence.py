@@ -10,28 +10,22 @@ from torch import nn
 from torch.utils.data import TensorDataset
 
 from src.checkpoint import load_checkpoint
-from src.config import load_config
 from src.train_baseline import run_training
+from tests.helpers import (
+    create_experiment_config,
+    get_run_directory,
+    read_summary,
+    run_mock_experiment,
+)
 
 
 @pytest.fixture(name="config")
 def fixture_config(tmp_path):
     """Provide an isolated lightweight experiment."""
-    config = load_config()
-
-    config["training"]["device"] = "cpu"
-    config["training"]["epochs"] = 2
-    config["training"]["global_batch_size"] = 4
-    config["data"]["num_workers"] = 0
+    config = create_experiment_config(tmp_path)
 
     config["smoke_test"]["epochs"] = 1
     config["smoke_test"]["max_batches"] = 2
-
-    config["output"]["results_dir"] = str(tmp_path / "results")
-
-    config["output"]["checkpoint_dir"] = str(tmp_path / "checkpoints")
-
-    config["output"]["save_checkpoint"] = True
 
     return config
 
@@ -52,46 +46,6 @@ def fixture_model():
         nn.Flatten(),
         nn.Linear(3 * 32 * 32, 10),
     )
-
-
-def get_run_directory(config):
-    """Locate the single baseline experiment directory."""
-    directory = Path(config["output"]["results_dir"]) / "baseline"
-
-    runs = list(directory.iterdir())
-
-    assert len(runs) == 1
-
-    return runs[0]
-
-
-def read_summary(run_directory):
-    """Read the persisted experiment summary."""
-    return json.loads((run_directory / "summary.json").read_text(encoding="utf-8"))
-
-
-def run_mock_experiment(
-    config,
-    dataset,
-    model,
-    *,
-    smoke_test=False,
-):
-    """Execute training with lightweight test resources."""
-    with (
-        patch(
-            "src.train_baseline.get_datasets",
-            return_value=(dataset, dataset),
-        ),
-        patch(
-            "src.train_baseline.build_model",
-            return_value=model,
-        ),
-    ):
-        return run_training(
-            config,
-            smoke_test=smoke_test,
-        )
 
 
 def test_complete_experiment(config, dataset, model):
@@ -217,5 +171,55 @@ def test_interrupted_experiment(config):
 
     summary = read_summary(get_run_directory(config))
 
-    assert summary["status"] == "failed"
+    assert summary["status"] == "interrupted"
     assert summary["epochs_completed"] == 0
+
+
+@pytest.mark.parametrize(
+    "original_error",
+    [
+        RuntimeError("Training failure"),
+        KeyboardInterrupt(),
+    ],
+)
+@pytest.mark.parametrize(
+    "finalization_error_type",
+    [OSError, ValueError, TypeError, RuntimeError],
+)
+def test_original_exception_preserved(config, original_error, finalization_error_type):
+    """Preserve the original error when finalization also fails."""
+    with (
+        patch(
+            "src.train_baseline.execute_training",
+            side_effect=original_error,
+        ),
+        patch(
+            "src.train_baseline.ExperimentLogger.finalize",
+            side_effect=finalization_error_type("Finalization failure"),
+        ),
+        pytest.raises(type(original_error)) as captured,
+    ):
+        assert captured is not None
+        run_training(config)
+
+    assert captured.value is original_error
+
+    assert captured.value.__notes__[-1] == (
+        "Experiment finalization failed: Finalization failure"
+    )
+
+
+def test_successful_training_finalization_failure(config):
+    """Propagate finalization errors after successful training."""
+    with (
+        patch(
+            "src.train_baseline.execute_training",
+            return_value=[],
+        ),
+        patch(
+            "src.train_baseline.ExperimentLogger.finalize",
+            side_effect=OSError("Disk unavailable"),
+        ),
+        pytest.raises(OSError, match="Disk unavailable"),
+    ):
+        run_training(config)

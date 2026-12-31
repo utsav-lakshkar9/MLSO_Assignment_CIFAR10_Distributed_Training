@@ -9,7 +9,7 @@ from uuid import uuid4
 
 import yaml
 
-from src.utils import get_system_info
+from src.utils import get_git_info, get_system_info
 
 
 def generate_run_id() -> str:
@@ -52,6 +52,8 @@ class ExperimentLogger:
         if experiment_type not in {"baseline", "distributed"}:
             raise ValueError("Unsupported experiment type.")
 
+        git_info = get_git_info()
+
         self.run_id = generate_run_id()
 
         self.run_dir = (
@@ -71,6 +73,7 @@ class ExperimentLogger:
             "smoke_test": smoke_test,
             "started_at_utc": datetime.now(timezone.utc).isoformat(),
             "status": "running",
+            "git": git_info,
         }
 
         (self.run_dir / "config.yaml").write_text(
@@ -96,20 +99,26 @@ class ExperimentLogger:
         metrics: dict[str, Any],
     ) -> None:
         """Persist epoch metrics in JSON and CSV formats."""
-        self.history.append(dict(metrics))
+        candidate_history = [
+            *self.history,
+            dict(metrics),
+        ]
 
         write_json(
             self.run_dir / "metrics.json",
-            self.history,
+            candidate_history,
         )
 
-        self._write_csv()
+        self._write_csv(candidate_history)
 
-    def _write_csv(self) -> None:
+        self.history = candidate_history
+
+    def _write_csv(
+        self,
+        history: list[dict[str, Any]],
+    ) -> None:
         """Write accumulated metrics as a CSV table."""
-        fieldnames = list(
-            dict.fromkeys(key for metrics in self.history for key in metrics)
-        )
+        fieldnames = list(dict.fromkeys(key for metrics in history for key in metrics))
 
         destination = self.run_dir / "metrics.csv"
         temporary = destination.with_suffix(".csv.tmp")
@@ -119,13 +128,10 @@ class ExperimentLogger:
             newline="",
             encoding="utf-8",
         ) as file:
-            writer = csv.DictWriter(
-                file,
-                fieldnames=fieldnames,
-            )
+            writer = csv.DictWriter(file, fieldnames=fieldnames, lineterminator="\n")
 
             writer.writeheader()
-            writer.writerows(self.history)
+            writer.writerows(history)
 
         temporary.replace(destination)
 

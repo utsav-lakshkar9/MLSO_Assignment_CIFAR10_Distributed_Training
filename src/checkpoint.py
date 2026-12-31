@@ -34,9 +34,18 @@ def save_checkpoint(
 
     temporary = path.with_suffix(path.suffix + ".tmp")
 
-    torch.save(state, temporary)
+    try:
+        torch.save(state, temporary)
+        temporary.replace(path)
 
-    temporary.replace(path)
+    except BaseException as error:
+        try:
+            temporary.unlink(missing_ok=True)
+
+        except OSError as cleanup_error:
+            error.add_note(f"Checkpoint cleanup failed: {cleanup_error}")
+
+        raise
 
     return path
 

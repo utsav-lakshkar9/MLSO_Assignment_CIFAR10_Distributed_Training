@@ -1,0 +1,24 @@
+[
+  {
+    "loss": 4.833421325683593,
+    "accuracy": 7.96875,
+    "samples": 640,
+    "batches": 5,
+    "epoch_time_seconds": 15.834672166998644,
+    "throughput_images_per_second": 40.41763500060562,
+    "test_loss": 796.4626953125,
+    "test_accuracy": 7.8125,
+    "test_samples": 640,
+    "test_batches": 5,
+    "evaluation_time_seconds": 12.974101958001484,
+    "inference_throughput_images_per_second": 49.32904042774957,
+    "epoch": 1,
+    "learning_rate": 0.1,
+    "device": "cpu",
+    "smoke_test": true,
+    "evaluation_is_partial": true,
+    "cumulative_training_time_seconds": 15.834672166998644,
+    "cumulative_evaluation_time_seconds": 12.974101958001484,
+    "cumulative_epoch_time_seconds": 28.808774125000127
+  }
+]
