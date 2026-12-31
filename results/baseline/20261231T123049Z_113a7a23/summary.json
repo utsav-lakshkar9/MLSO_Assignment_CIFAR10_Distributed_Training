@@ -1,0 +1,32 @@
+{
+  "run_id": "20261231T123049Z_113a7a23",
+  "experiment_type": "baseline",
+  "smoke_test": true,
+  "started_at_utc": "2026-12-31T12:30:49.915812+00:00",
+  "status": "completed",
+  "finished_at_utc": "2026-12-31T12:31:16.663334+00:00",
+  "total_runtime_seconds": 26.747762917000728,
+  "epochs_completed": 1,
+  "final_metrics": {
+    "loss": 4.868949890136719,
+    "accuracy": 8.59375,
+    "samples": 640,
+    "batches": 5,
+    "epoch_time_seconds": 13.259904874999847,
+    "throughput_images_per_second": 48.26580628090723,
+    "test_loss": 749.645556640625,
+    "test_accuracy": 7.8125,
+    "test_samples": 640,
+    "test_batches": 5,
+    "evaluation_time_seconds": 12.197748541999317,
+    "inference_throughput_images_per_second": 52.46869926825844,
+    "epoch": 1,
+    "learning_rate": 0.1,
+    "device": "mps",
+    "smoke_test": true,
+    "evaluation_is_partial": true,
+    "cumulative_training_time_seconds": 13.259904874999847,
+    "cumulative_evaluation_time_seconds": 12.197748541999317,
+    "cumulative_epoch_time_seconds": 25.457653416999165
+  }
+}

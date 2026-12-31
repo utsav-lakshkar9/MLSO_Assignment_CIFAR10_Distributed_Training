@@ -1,0 +1,2 @@
+loss,accuracy,samples,batches,epoch_time_seconds,throughput_images_per_second,test_loss,test_accuracy,test_samples,test_batches,evaluation_time_seconds,inference_throughput_images_per_second,epoch,learning_rate,device,smoke_test,evaluation_is_partial,cumulative_training_time_seconds,cumulative_evaluation_time_seconds,cumulative_epoch_time_seconds
+4.833421325683593,7.96875,640,5,16.14391658400018,39.643415937510945,796.4626953125,7.8125,640,5,13.044241584000702,49.06379538270637,1,0.1,cpu,True,True,16.14391658400018,13.044241584000702,29.188158168000882

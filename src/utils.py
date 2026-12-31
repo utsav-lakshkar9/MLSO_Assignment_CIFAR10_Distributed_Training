@@ -2,6 +2,8 @@
 
 import platform
 import random
+import subprocess
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -81,4 +83,49 @@ def get_system_info() -> dict[str, Any]:
         "distributed_available": (torch.distributed.is_available()),
         "gloo_available": (torch.distributed.is_gloo_available()),
         "nccl_available": (torch.distributed.is_nccl_available()),
+    }
+
+
+def _run_git(directory: Path, *arguments: str) -> str:
+    """Execute a read-only Git command with a bounded timeout."""
+    result = subprocess.run(
+        ["git", "-C", str(directory), *arguments],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=5,
+    )
+    return result.stdout.strip()
+
+
+def get_git_info(
+    repository: Path | None = None,
+) -> dict[str, Any]:
+    """Collect Git provenance without requiring Git availability."""
+    directory = (
+        repository if repository is not None else Path(__file__).resolve().parents[1]
+    )
+
+    try:
+        commit = _run_git(directory, "rev-parse", "HEAD")
+        branch = _run_git(directory, "branch", "--show-current")
+        status = _run_git(
+            directory,
+            "status",
+            "--porcelain",
+            "--untracked-files=normal",
+        )
+    except (OSError, subprocess.SubprocessError):
+        return {
+            "available": False,
+            "commit": None,
+            "branch": None,
+            "dirty": None,
+        }
+
+    return {
+        "available": True,
+        "commit": commit,
+        "branch": branch or None,
+        "dirty": bool(status),
     }
