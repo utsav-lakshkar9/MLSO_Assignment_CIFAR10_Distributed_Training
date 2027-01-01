@@ -1,0 +1,59 @@
+{
+  "analysis_date": "2026-12-31",
+  "source": "results/diagnostics/dataloader_benchmark.json",
+  "formal_benchmark": false,
+  "device": "mps",
+  "selected_num_workers": 0,
+  "selection_scope": "Local MPS pilot experiments",
+  "global_batch_size": 128,
+  "training_samples_per_epoch": 44928,
+  "benchmark_learning_rate": 0.01,
+  "trial_count": 9,
+  "runtime_conditions": {
+    "power_before_execution": "Battery",
+    "battery_percent_before_execution": 68,
+    "low_power_mode": false,
+    "thermal_warnings_before_execution": false
+  },
+  "analysis": [
+    {
+      "workers": 0,
+      "mean_throughput": 607.5382352333737,
+      "throughput_improvement_vs_zero_percent": 0.0,
+      "trial_runtime_increase_vs_zero_percent": 0.0,
+      "estimated_steady_state_epoch_seconds": 73.95090118524277,
+      "estimated_epoch_with_startup_seconds": 73.95765240757622
+    },
+    {
+      "workers": 2,
+      "mean_throughput": 608.7344425661972,
+      "throughput_improvement_vs_zero_percent": 0.19689416458932296,
+      "trial_runtime_increase_vs_zero_percent": 98.14760604426478,
+      "estimated_steady_state_epoch_seconds": 73.80558230055182,
+      "estimated_epoch_with_startup_seconds": 76.22979075888658
+    },
+    {
+      "workers": 4,
+      "mean_throughput": 614.5391571447925,
+      "throughput_improvement_vs_zero_percent": 1.152342602557277,
+      "trial_runtime_increase_vs_zero_percent": 191.0877478775585,
+      "estimated_steady_state_epoch_seconds": 73.10844146813974,
+      "estimated_epoch_with_startup_seconds": 77.41062216247344
+    }
+  ],
+  "selection_rationale": [
+    "Comparable sustained training throughput.",
+    "Lowest measured total short-trial runtime.",
+    "Negligible first-batch latency.",
+    "Avoids multiprocessing lifecycle overhead."
+  ],
+  "limitations": [
+    "Only three repetitions per configuration.",
+    "Measured 50 batches per trial after warm-up.",
+    "Full-epoch times are extrapolated, not measured.",
+    "Different worker counts may change augmentation.",
+    "Thermal conditions were not continuously monitored.",
+    "Results are not transferable directly to CUDA.",
+    "Final learning rate has not been selected."
+  ]
+}

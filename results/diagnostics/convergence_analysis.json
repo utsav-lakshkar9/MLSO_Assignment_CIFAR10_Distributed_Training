@@ -1,0 +1,118 @@
+{
+  "run_id": "20261231T161651Z_6803938f",
+  "formal_benchmark": false,
+  "device": "mps",
+  "learning_rate": 0.01,
+  "scheduler_t_max": 30,
+  "epochs_completed": 30,
+  "best_epoch": 30,
+  "best_validation_accuracy": 90.56,
+  "final_metrics": {
+    "loss": 0.09150894686707065,
+    "accuracy": 97.09757834757835,
+    "samples": 44928,
+    "batches": 351,
+    "epoch_time_seconds": 98.60756770799708,
+    "throughput_images_per_second": 455.62425931692803,
+    "validation_loss": 0.3359716064453125,
+    "validation_accuracy": 90.56,
+    "validation_samples": 5000,
+    "validation_batches": 40,
+    "evaluation_time_seconds": 2.9744731659993704,
+    "inference_throughput_images_per_second": 1680.9699469317916,
+    "epoch": 30,
+    "learning_rate": 2.7390523158632995e-05,
+    "device": "mps",
+    "smoke_test": false,
+    "evaluation_split": "validation",
+    "evaluation_is_partial": false,
+    "cumulative_training_time_seconds": 3052.8060102090094,
+    "cumulative_evaluation_time_seconds": 92.18100083200625,
+    "cumulative_epoch_time_seconds": 3144.9870110410156
+  },
+  "total_runtime_seconds": 3149.9199720409997,
+  "aggregate_training_throughput": 441.50856474097435,
+  "training_duration_comparison": [
+    {
+      "epoch": 5,
+      "training_accuracy": 76.0639245014245,
+      "validation_accuracy": 76.22,
+      "validation_loss": 0.707089404296875,
+      "accuracy_difference_vs_final_pp": 14.340000000000003,
+      "cumulative_epoch_time_seconds": 494.08291537400146,
+      "observed_time_saving_percent": 84.28982651949153
+    },
+    {
+      "epoch": 10,
+      "training_accuracy": 85.54798789173789,
+      "validation_accuracy": 82.78,
+      "validation_loss": 0.508714013671875,
+      "accuracy_difference_vs_final_pp": 7.780000000000001,
+      "cumulative_epoch_time_seconds": 1034.2353750410075,
+      "observed_time_saving_percent": 67.11479661409898
+    },
+    {
+      "epoch": 15,
+      "training_accuracy": 90.27332621082621,
+      "validation_accuracy": 84.76,
+      "validation_loss": 0.470810791015625,
+      "accuracy_difference_vs_final_pp": 5.799999999999997,
+      "cumulative_epoch_time_seconds": 1606.9004257500092,
+      "observed_time_saving_percent": 48.905975760513165
+    },
+    {
+      "epoch": 20,
+      "training_accuracy": 93.85016025641026,
+      "validation_accuracy": 87.3,
+      "validation_loss": 0.3981080810546875,
+      "accuracy_difference_vs_final_pp": 3.260000000000005,
+      "cumulative_epoch_time_seconds": 2121.328074249006,
+      "observed_time_saving_percent": 32.54890825298418
+    },
+    {
+      "epoch": 21,
+      "training_accuracy": 94.40215455840456,
+      "validation_accuracy": 89.22,
+      "validation_loss": 0.36020224609375,
+      "accuracy_difference_vs_final_pp": 1.3400000000000034,
+      "cumulative_epoch_time_seconds": 2224.05293924901,
+      "observed_time_saving_percent": 29.282603348087257
+    },
+    {
+      "epoch": 24,
+      "training_accuracy": 95.94017094017094,
+      "validation_accuracy": 89.7,
+      "validation_loss": 0.348690673828125,
+      "accuracy_difference_vs_final_pp": 0.8599999999999994,
+      "cumulative_epoch_time_seconds": 2536.2039712490114,
+      "observed_time_saving_percent": 19.35725132265307
+    },
+    {
+      "epoch": 25,
+      "training_accuracy": 96.32077991452991,
+      "validation_accuracy": 90.06,
+      "validation_loss": 0.3411825439453125,
+      "accuracy_difference_vs_final_pp": 0.5,
+      "cumulative_epoch_time_seconds": 2637.3893185410125,
+      "observed_time_saving_percent": 16.139897898401312
+    },
+    {
+      "epoch": 30,
+      "training_accuracy": 97.09757834757835,
+      "validation_accuracy": 90.56,
+      "validation_loss": 0.3359716064453125,
+      "accuracy_difference_vs_final_pp": 0.0,
+      "cumulative_epoch_time_seconds": 3144.9870110410156,
+      "observed_time_saving_percent": 0.0
+    }
+  ],
+  "recommended_candidate_epochs": 24,
+  "selection_status": "Pending final configuration decision",
+  "limitations": [
+    "Single seed and single MPS device.",
+    "Shorter durations observed under T_max=30.",
+    "Independent 24-epoch schedule not yet evaluated.",
+    "Thermal conditions not continuously monitored.",
+    "Not a formal distributed baseline benchmark."
+  ]
+}

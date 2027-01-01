@@ -1,0 +1,62 @@
+{
+  "analysis_date": "2026-12-31",
+  "formal_benchmark": false,
+  "device": "mps",
+  "epochs_per_candidate": 5,
+  "seed": 42,
+  "num_workers": 0,
+  "comparison": [
+    {
+      "learning_rate": 0.1,
+      "run_id": "20261231T154325Z_3f4019df",
+      "best_epoch": 5,
+      "best_validation_accuracy": 67.5,
+      "final_training_accuracy": 65.4780982905983,
+      "final_validation_accuracy": 67.5,
+      "final_training_loss": 0.9694274728454416,
+      "final_validation_loss": 0.90488056640625,
+      "final_accuracy_gap_pp": -2.0219017094017033,
+      "mean_epoch_time_seconds": 90.84844003339894,
+      "throughput_reduction_percent": 28.179761069227826,
+      "total_runtime_seconds": 469.7423376669976
+    },
+    {
+      "learning_rate": 0.01,
+      "run_id": "20261231T155217Z_cf9b4d3c",
+      "best_epoch": 5,
+      "best_validation_accuracy": 76.62,
+      "final_training_accuracy": 76.30208333333333,
+      "final_validation_accuracy": 76.62,
+      "final_training_loss": 0.6736861008864182,
+      "final_validation_loss": 0.674856884765625,
+      "final_accuracy_gap_pp": -0.31791666666667595,
+      "mean_epoch_time_seconds": 96.31060377480026,
+      "throughput_reduction_percent": 25.56815823754529,
+      "total_runtime_seconds": 497.568306125002
+    },
+    {
+      "learning_rate": 0.001,
+      "run_id": "20261231T160136Z_67e166a2",
+      "best_epoch": 5,
+      "best_validation_accuracy": 52.18,
+      "final_training_accuracy": 50.50525284900285,
+      "final_validation_accuracy": 52.18,
+      "final_training_loss": 1.3446648317864138,
+      "final_validation_loss": 1.30984716796875,
+      "final_accuracy_gap_pp": -1.674747150997149,
+      "mean_epoch_time_seconds": 100.71068527500029,
+      "throughput_reduction_percent": 24.853798359768607,
+      "total_runtime_seconds": 520.214095000003
+    }
+  ],
+  "selected_learning_rate": 0.01,
+  "selection_status": "Provisional pending longer pilot",
+  "limitations": [
+    "Single seed per learning rate.",
+    "Five-epoch cosine annealing schedule.",
+    "Experiments started on battery power.",
+    "Thermal conditions not continuously monitored.",
+    "Runtime comparisons may be affected by run order.",
+    "Official test dataset not evaluated in these runs."
+  ]
+}

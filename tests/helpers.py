@@ -4,6 +4,10 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
+import torch
+from torch import nn
+from torch.utils.data import TensorDataset
+
 from src.config import load_config
 from src.train_baseline import run_training
 
@@ -64,3 +68,32 @@ def run_mock_experiment(
             config,
             smoke_test=smoke_test,
         )
+
+
+def make_dataset(samples):
+    """Create a synthetic CIFAR-10 classification dataset."""
+    return TensorDataset(
+        torch.zeros(samples, 3, 32, 32),
+        torch.arange(samples) % 10,
+    )
+
+
+def mock_model_builder(monkeypatch):
+    """Replace the baseline model with a lightweight classifier."""
+    monkeypatch.setattr(
+        "src.train_baseline.build_model",
+        lambda config: nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(3072, config["data"]["num_classes"]),
+        ),
+    )
+
+
+def create_smoke_experiment_config(tmp_path):
+    """Create an isolated experiment with smoke-test settings."""
+    config = create_experiment_config(tmp_path)
+
+    config["smoke_test"]["epochs"] = 1
+    config["smoke_test"]["max_batches"] = 2
+
+    return config

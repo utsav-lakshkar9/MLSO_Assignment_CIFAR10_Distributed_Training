@@ -67,6 +67,9 @@ class ExperimentLogger:
 
         self.history: list[dict[str, Any]] = []
 
+        self.final_test_metrics: dict[str, Any] | None = None
+        self.test_history: list[dict[str, Any]] = []
+
         self.metadata = {
             "run_id": self.run_id,
             "experiment_type": experiment_type,
@@ -135,6 +138,35 @@ class ExperimentLogger:
 
         temporary.replace(destination)
 
+    def log_test_evaluation(
+        self,
+        metrics: dict[str, Any],
+    ) -> None:
+        """Persist scheduled official test evaluation history."""
+        candidate_history = [
+            *self.test_history,
+            dict(metrics),
+        ]
+
+        write_json(
+            self.run_dir / "test_history.json",
+            candidate_history,
+        )
+
+        self.test_history = candidate_history
+
+    def log_final_test(
+        self,
+        metrics: dict[str, Any],
+    ) -> None:
+        """Persist final official test evaluation metrics."""
+        write_json(
+            self.run_dir / "test_metrics.json",
+            metrics,
+        )
+
+        self.final_test_metrics = dict(metrics)
+
     def finalize(
         self,
         *,
@@ -150,6 +182,12 @@ class ExperimentLogger:
             "epochs_completed": len(self.history),
             "final_metrics": (self.history[-1] if self.history else None),
         }
+
+        if self.test_history:
+            summary["test_evaluations_completed"] = len(self.test_history)
+
+        if self.final_test_metrics is not None:
+            summary["final_test_metrics"] = self.final_test_metrics
 
         write_json(
             self.run_dir / "summary.json",

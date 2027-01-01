@@ -14,11 +14,18 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 
 from src.checkpoint import save_checkpoint
-from src.config import DEFAULT_CONFIG_PATH, load_config, validate_config
+from src.config import (
+    DEFAULT_CONFIG_PATH,
+    load_config,
+    should_evaluate_test,
+    validate_config,
+)
 from src.dataset import (
     create_test_loader,
     create_train_loader,
     get_datasets,
+    get_test_dataset,
+    get_train_validation_datasets,
 )
 from src.evaluate import evaluate_model
 from src.experiment_logger import ExperimentLogger
@@ -108,6 +115,7 @@ def train_one_epoch(
     return accumulator.finalize()
 
 
+# pylint: disable-next=too-many-instance-attributes
 class BaselineTrainer:
     """Manage single-device training and evaluation."""
 
@@ -117,7 +125,15 @@ class BaselineTrainer:
 
         print("Training device:", self.device)
 
-        train_dataset, test_dataset = get_datasets(config)
+        self.evaluation_split = "test"
+
+        if config["training"].get("pilot", False) or config["training"].get(
+            "formal_benchmark", False
+        ):
+            train_dataset, test_dataset = get_train_validation_datasets(config)
+            self.evaluation_split = "validation"
+        else:
+            train_dataset, test_dataset = get_datasets(config)
 
         self.train_loader = create_train_loader(
             train_dataset,
@@ -164,6 +180,7 @@ class BaselineTrainer:
             self.criterion,
             self.device,
             max_batches=max_batches,
+            split=self.evaluation_split,
         )
 
     def run_epoch(
@@ -237,6 +254,51 @@ def persist_epoch(
         )
 
 
+def evaluate_final_test(
+    trainer: BaselineTrainer,
+    config: dict[str, Any],
+    history: list[dict[str, Any]],
+    *,
+    loader=None,
+) -> dict[str, Any]:
+    """Evaluate the trained model on the official test set."""
+    if loader is None:
+        loader = create_test_loader(
+            get_test_dataset(config),
+            config,
+            device=trainer.device,
+        )
+
+    metrics = evaluate_model(
+        trainer.model,
+        loader,
+        trainer.criterion,
+        trainer.device,
+        split="test",
+    )
+
+    if metrics["test_samples"] != len(loader.dataset):
+        raise ValueError("Final test evaluation must be complete.")
+
+    metrics.update(
+        {
+            "epoch": history[-1]["epoch"],
+            "device": str(trainer.device),
+            "evaluation_split": "test",
+            "evaluation_is_partial": False,
+            "cumulative_training_time_seconds": history[-1][
+                "cumulative_training_time_seconds"
+            ],
+            "cumulative_epoch_time_seconds": history[-1][
+                "cumulative_epoch_time_seconds"
+            ],
+            "num_workers": loader.num_workers,
+        }
+    )
+
+    return metrics
+
+
 def execute_training(
     config: dict[str, Any],
     logger: ExperimentLogger,
@@ -259,6 +321,8 @@ def execute_training(
 
     history = []
 
+    official_test_loader = None
+
     for epoch in range(1, epochs + 1):
         metrics = trainer.run_epoch(
             epoch,
@@ -266,9 +330,14 @@ def execute_training(
             max_batches=max_batches,
         )
 
-        metrics["evaluation_is_partial"] = metrics["test_samples"] < len(
-            trainer.test_loader.dataset
-        )
+        metrics["evaluation_split"] = trainer.evaluation_split
+
+        metrics["train_num_workers"] = trainer.train_loader.num_workers
+        metrics["evaluation_num_workers"] = trainer.test_loader.num_workers
+
+        metrics["evaluation_is_partial"] = metrics[
+            f"{trainer.evaluation_split}_samples"
+        ] < len(trainer.test_loader.dataset)
 
         add_cumulative_times(metrics, history)
 
@@ -282,6 +351,33 @@ def execute_training(
         history.append(metrics)
 
         print(json.dumps(metrics, indent=2))
+
+        if should_evaluate_test(
+            config,
+            metrics["epoch"],
+            smoke_test=smoke_test,
+        ):
+            if official_test_loader is None:
+                official_test_loader = create_test_loader(
+                    get_test_dataset(config),
+                    config,
+                    device=trainer.device,
+                )
+
+            test_metrics = evaluate_final_test(
+                trainer,
+                config,
+                history,
+                loader=official_test_loader,
+            )
+
+            logger.log_test_evaluation(test_metrics)
+
+            if metrics["epoch"] == settings["epochs"]:
+                logger.log_final_test(test_metrics)
+
+            print("Scheduled official test evaluation:")
+            print(json.dumps(test_metrics, indent=2))
 
     return history
 
@@ -356,12 +452,21 @@ def main() -> None:
         action="store_true",
     )
 
+    parser.add_argument(
+        "--pilot",
+        action="store_true",
+        help="Train and evaluate using the validation split.",
+    )
+
     args = parser.parse_args()
 
     config = load_config(args.config)
 
     if args.device is not None:
         config["training"]["device"] = args.device
+
+    if args.pilot:
+        config["training"]["pilot"] = True
 
     run_training(
         config,

@@ -347,3 +347,214 @@ not formal distributed benchmark references.
 - [ ] Distributed failure handling validated.
 - [ ] Formal benchmark configuration agreed.
 - [ ] Formal baseline and distributed results collected.
+
+## Validation split and pilot workload extension
+
+The shared dataset module now exposes:
+
+    get_train_validation_datasets(config)
+
+This returns two PyTorch Subset objects representing the
+45,000-image training and 5,000-image validation partitions
+under the default seed and validation fraction.
+
+The existing get_datasets(config) interface remains unchanged.
+
+### Proposed validation-based workload
+
+For global batch size 128:
+
+| World size | Local batch | Steps | Global samples |
+|---|---:|---:|---:|
+| 1 | 128 | 351 | 44,928 |
+| 2 | 64 | 351 | 44,928 |
+| 4 | 32 | 351 | 44,928 |
+
+With drop_last enabled, 72 training samples are omitted per
+epoch across all three configurations.
+
+Sampler partition integrity, epoch-dependent shuffling and
+reproducibility have been verified for world sizes 2 and 4.
+Actual multi-process distributed execution remains pending.
+
+### Validation evaluation interface
+
+The shared evaluate_model function accepts a keyword-only
+split parameter.
+
+    evaluate_model(
+        model,
+        loader,
+        criterion,
+        device,
+        split="validation",
+    )
+
+Validation evaluation produces:
+
+- validation_loss
+- validation_accuracy
+- validation_samples
+- validation_batches
+
+Timing and throughput metric names remain unchanged.
+
+The default split is "test", preserving compatibility with
+existing callers.
+
+For DDP validation, rank zero should evaluate the unwrapped
+model using the complete validation loader while other ranks
+wait at the appropriate synchronization point.
+
+### Reproducibility requirement
+
+Both implementations must use identical dataset partitions,
+seed, global batch size, training configuration and evaluation
+protocol for comparable experiments.
+
+Verified split fingerprints are recorded in:
+
+    results/diagnostics/validation_split_summary.json
+
+The validation-based workload is currently used for pilot
+experiments. The final formal benchmark configuration will be
+agreed before baseline and distributed performance measurement.
+
+Official test accuracy must still be measured and reported
+for the final assignment evaluation.
+
+## Formal benchmark integration contract
+
+The shared formal configuration is available at:
+
+    configs/formal.yaml
+
+The distributed trainer must preserve the same workload
+and evaluation protocol as the single-worker baseline.
+
+### Shared configuration and dataset interfaces
+
+    load_config("configs/formal.yaml")
+    validate_config(config)
+    get_train_validation_datasets(config)
+    get_test_dataset(config)
+    resolve_num_workers(config, device)
+    should_evaluate_test(config, epoch, smoke_test=False)
+
+The distributed trainer should override the world size,
+backend and device settings as required by the agreed
+execution platform.
+
+The global batch size must remain fixed at 128.
+
+### Dataset and sampler requirements
+
+Use the verified stratified train-validation split.
+
+Use a rank-aware DistributedSampler for training and call:
+
+    sampler.set_epoch(epoch)
+
+Use a consistent epoch numbering convention across ranks.
+
+The expected global workload is 44,928 training samples
+and 351 optimizer updates per epoch.
+
+### Global metric aggregation
+
+Aggregate loss sums, correct predictions and sample counts
+across all training ranks using SUM reductions.
+
+Use the maximum synchronized rank elapsed time for the
+global epoch duration.
+
+Do not sum the number of optimizer steps across ranks.
+
+Calculate global accuracy and throughput from the
+aggregated sample counts and elapsed time.
+
+### Validation and official test evaluation
+
+Rank zero evaluates the unwrapped model on the complete
+validation partition after every training epoch.
+
+Use the shared should_evaluate_test function to determine
+whether an official test evaluation is scheduled.
+
+The formal test schedule is:
+
+    4, 8, 12, 16, 20, 24
+
+Rank zero loads the official test dataset once and reuses
+its evaluation DataLoader.
+
+Other ranks must wait at coordinated synchronization
+points until evaluation and persistence are complete.
+
+Evaluation failures must be communicated or handled so
+other ranks do not remain blocked indefinitely.
+
+### Shared logging interface
+
+Only rank zero creates the distributed ExperimentLogger.
+
+Use:
+
+    logger.log_epoch(global_metrics)
+    logger.log_test_evaluation(test_metrics)
+    logger.log_final_test(test_metrics)
+
+Call log_final_test only for the final scheduled test
+evaluation, without repeating the model evaluation.
+
+### Required experiment artifacts
+
+    config.yaml
+    system_info.json
+    metrics.json
+    metrics.csv
+    summary.json
+    test_history.json
+    test_metrics.json
+
+Training and validation history remains separate from
+scheduled official test history.
+
+Each test history entry must identify its epoch and
+cumulative training time.
+
+Record effective training and evaluation DataLoader
+worker counts in the experiment metrics.
+
+### Formal output locations
+
+    results/formal/baseline/<run_id>/
+    results/formal/distributed/<run_id>/
+    checkpoints/formal/baseline/<run_id>/
+    checkpoints/formal/distributed/<run_id>/
+
+### Timing and convergence comparison
+
+Exclude validation, test evaluation and checkpoint
+persistence from measured training epoch durations.
+
+Include all training epochs in cumulative training time.
+
+Report epoch 1 separately when calculating steady-state
+timing summaries.
+
+Use test_history.json to generate test accuracy versus
+cumulative training-time convergence curves.
+
+### Outstanding integration requirements
+
+- Agree on the common execution platform.
+- Verify actual multi-process DDP execution.
+- Verify global metric aggregation across processes.
+- Verify rank synchronization and failure handling.
+- Validate communication profiling.
+- Collect comparable formal baseline and distributed runs.
+
+The baseline implementation has passed local synthetic
+integration tests. Actual CUDA and distributed execution
+remain to be verified.

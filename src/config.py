@@ -19,6 +19,11 @@ def is_nonnegative_integer(value: Any) -> bool:
     return (isinstance(value, int) and not isinstance(value, bool)) and value >= 0
 
 
+def is_worker_setting(value: Any) -> bool:
+    """Check for an automatic or explicit worker count."""
+    return value == "auto" or is_nonnegative_integer(value)
+
+
 def is_finite_number(value: Any) -> bool:
     """Check for a finite real number excluding Booleans."""
     if isinstance(value, int) and not isinstance(value, bool):
@@ -50,6 +55,11 @@ def is_boolean(value: Any) -> bool:
 def is_seed(value: Any) -> bool:
     """Check for a NumPy-compatible random seed."""
     return is_nonnegative_integer(value) and value <= 2**32 - 1
+
+
+def is_validation_fraction(value: Any) -> bool:
+    """Check for a valid training-validation split fraction."""
+    return is_finite_number(value) and 0 < value < 1
 
 
 def is_momentum(value: Any) -> bool:
@@ -93,8 +103,8 @@ CONFIG_SCHEMA = {
             "CIFAR-10 image size must be 32.",
         ),
         "num_workers": (
-            is_nonnegative_integer,
-            "DataLoader workers must be nonnegative integers.",
+            is_worker_setting,
+            "DataLoader workers must be nonnegative integers or auto.",
         ),
         "download": (
             is_boolean,
@@ -273,10 +283,55 @@ def validate_config(config: dict[str, Any]) -> None:
             config[section_name],
         )
 
+    if not is_boolean(config["training"].get("pilot", False)):
+        raise ValueError("training.pilot: Pilot mode must be Boolean.")
+
+    formal = config["training"].get("formal_benchmark", False)
+
+    if not is_boolean(formal):
+        raise ValueError(
+            "training.formal_benchmark: Formal benchmark mode must be Boolean."
+        )
+
+    if formal and config["training"].get("pilot", False):
+        raise ValueError("Pilot and formal benchmark modes are mutually exclusive.")
+
+    interval = config["benchmark"].get("test_interval_epochs", 0)
+
+    if not is_nonnegative_integer(interval):
+        raise ValueError(
+            "benchmark.test_interval_epochs: Must be a nonnegative integer."
+        )
+
+    fraction = config["data"].get("validation_fraction", 0.1)
+
+    if not is_validation_fraction(fraction):
+        raise ValueError(
+            "data.validation_fraction: Must be finite and between 0 and 1."
+        )
+
     get_local_batch_size(
         config["training"]["global_batch_size"],
         config["distributed"]["world_size"],
     )
+
+
+def should_evaluate_test(
+    config: dict[str, Any],
+    epoch: int,
+    *,
+    smoke_test: bool = False,
+) -> bool:
+    """Determine whether a formal test evaluation is scheduled."""
+    if smoke_test or not config["training"].get("formal_benchmark", False):
+        return False
+
+    if epoch == config["training"]["epochs"]:
+        return True
+
+    interval = config["benchmark"].get("test_interval_epochs", 0)
+
+    return interval > 0 and epoch % interval == 0
 
 
 def get_local_batch_size(
