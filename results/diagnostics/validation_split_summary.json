@@ -1,0 +1,98 @@
+{
+  "validation_date": "2026-12-31",
+  "purpose": "Validation split and pilot integration verification",
+  "formal_benchmark": false,
+  "dataset": "CIFAR10",
+  "seed": 42,
+  "validation_fraction": 0.1,
+  "partitions": {
+    "training": {
+      "samples": 45000,
+      "samples_per_class": 4500,
+      "sha256": "7e4256183a929d901b4d58ed6d3cf92959fbfd361ff86c668ff9d57edac75266"
+    },
+    "validation": {
+      "samples": 5000,
+      "samples_per_class": 500,
+      "sha256": "e205673867bbc0ac46124bb02c6c3500c9fb380ea1a76a41c9bac10ba2ef5745"
+    },
+    "official_test": {
+      "samples": 10000,
+      "used_in_pilot": false
+    }
+  },
+  "fingerprint_encoding": "Ordered little-endian int64 indices",
+  "partition_checks": {
+    "no_overlap": true,
+    "complete_coverage": true,
+    "class_balance": true,
+    "reproducible": true,
+    "shared_image_storage": true,
+    "validation_transform_deterministic": true
+  },
+  "workload": {
+    "global_batch_size": 128,
+    "steps_per_epoch": 351,
+    "global_samples_processed": 44928,
+    "dropped_samples": 72,
+    "verified_world_sizes": [
+      1,
+      2,
+      4
+    ],
+    "validation_batches": 40,
+    "validation_final_batch_size": 8,
+    "actual_ddp_execution_verified": false
+  },
+  "quality": {
+    "passing_tests": 352,
+    "skipped_tests": 1,
+    "statement_coverage_percent": 100,
+    "branch_coverage_percent": 100,
+    "pylint_score": 10.0
+  },
+  "pilot_smoke_test": {
+    "run_id": "20261231T152206Z_5f65517d",
+    "status": "completed",
+    "artifact_checks_passed": 9,
+    "total_runtime_seconds": 27.274634000001242,
+    "metrics": {
+      "loss": 4.009979248046875,
+      "accuracy": 11.71875,
+      "samples": 640,
+      "batches": 5,
+      "epoch_time_seconds": 13.523197374997835,
+      "throughput_images_per_second": 47.326085854759064,
+      "validation_loss": 2182.050390625,
+      "validation_accuracy": 10.3125,
+      "validation_samples": 640,
+      "validation_batches": 5,
+      "evaluation_time_seconds": 12.431138708001527,
+      "inference_throughput_images_per_second": 51.48361827770874,
+      "epoch": 1,
+      "learning_rate": 0.1,
+      "device": "mps",
+      "smoke_test": true,
+      "evaluation_split": "validation",
+      "evaluation_is_partial": true,
+      "cumulative_training_time_seconds": 13.523197374997835,
+      "cumulative_evaluation_time_seconds": 12.431138708001527,
+      "cumulative_epoch_time_seconds": 25.95433608299936
+    },
+    "git": {
+      "available": true,
+      "commit": "6c2d7331d9decc3113197148165cf1f66553baf7",
+      "branch": "feature/baseline-implementation",
+      "dirty": true
+    }
+  },
+  "limitations": [
+    "Smoke test is not a convergence experiment.",
+    "Only five training and validation batches were processed.",
+    "Validation loss is high despite finite metrics.",
+    "Learning rate and DataLoader workers are not finalized.",
+    "Sampler compatibility does not establish actual DDP performance.",
+    "Pilot smoke test was executed from a dirty working tree.",
+    "Official test data was accessed in earlier development runs."
+  ]
+}

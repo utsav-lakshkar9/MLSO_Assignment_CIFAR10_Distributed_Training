@@ -11,6 +11,7 @@ from src.metrics import EpochMetrics, move_batch_to_device
 
 
 @torch.inference_mode()
+# pylint: disable-next=too-many-arguments
 def evaluate_model(
     model: nn.Module,
     loader: DataLoader,
@@ -18,10 +19,14 @@ def evaluate_model(
     device: torch.device,
     *,
     max_batches: int | None = None,
+    split: str = "test",
 ) -> dict[str, Any]:
     """Evaluate classification accuracy and inference performance."""
     if max_batches is not None and max_batches <= 0:
         raise ValueError("Maximum batches must be positive.")
+
+    if split not in {"test", "validation"}:
+        raise ValueError("Unsupported evaluation split.")
 
     model.eval()
 
@@ -38,10 +43,10 @@ def evaluate_model(
     metrics = accumulator.finalize()
 
     return {
-        "test_loss": metrics["loss"],
-        "test_accuracy": metrics["accuracy"],
-        "test_samples": metrics["samples"],
-        "test_batches": metrics["batches"],
+        f"{split}_loss": metrics["loss"],
+        f"{split}_accuracy": metrics["accuracy"],
+        f"{split}_samples": metrics["samples"],
+        f"{split}_batches": metrics["batches"],
         "evaluation_time_seconds": metrics["epoch_time_seconds"],
         "inference_throughput_images_per_second": metrics[
             "throughput_images_per_second"

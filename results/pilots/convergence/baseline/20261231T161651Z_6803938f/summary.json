@@ -1,0 +1,39 @@
+{
+  "run_id": "20261231T161651Z_6803938f",
+  "experiment_type": "baseline",
+  "smoke_test": false,
+  "started_at_utc": "2026-12-31T16:16:51.807076+00:00",
+  "status": "completed",
+  "git": {
+    "available": true,
+    "commit": "6c2d7331d9decc3113197148165cf1f66553baf7",
+    "branch": "feature/baseline-implementation",
+    "dirty": true
+  },
+  "finished_at_utc": "2026-12-31T17:09:21.692745+00:00",
+  "total_runtime_seconds": 3149.9199720409997,
+  "epochs_completed": 30,
+  "final_metrics": {
+    "loss": 0.09150894686707065,
+    "accuracy": 97.09757834757835,
+    "samples": 44928,
+    "batches": 351,
+    "epoch_time_seconds": 98.60756770799708,
+    "throughput_images_per_second": 455.62425931692803,
+    "validation_loss": 0.3359716064453125,
+    "validation_accuracy": 90.56,
+    "validation_samples": 5000,
+    "validation_batches": 40,
+    "evaluation_time_seconds": 2.9744731659993704,
+    "inference_throughput_images_per_second": 1680.9699469317916,
+    "epoch": 30,
+    "learning_rate": 2.7390523158632995e-05,
+    "device": "mps",
+    "smoke_test": false,
+    "evaluation_split": "validation",
+    "evaluation_is_partial": false,
+    "cumulative_training_time_seconds": 3052.8060102090094,
+    "cumulative_evaluation_time_seconds": 92.18100083200625,
+    "cumulative_epoch_time_seconds": 3144.9870110410156
+  }
+}

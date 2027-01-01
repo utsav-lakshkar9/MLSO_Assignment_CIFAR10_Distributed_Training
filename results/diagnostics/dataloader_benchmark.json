@@ -1,0 +1,282 @@
+{
+  "purpose": "Controlled MPS DataLoader optimization",
+  "formal_benchmark": false,
+  "device": "mps",
+  "worker_orders": [
+    [
+      0,
+      2,
+      4
+    ],
+    [
+      2,
+      4,
+      0
+    ],
+    [
+      4,
+      0,
+      2
+    ]
+  ],
+  "warmup_batches": 10,
+  "measured_batches": 50,
+  "cooldown_seconds": 15,
+  "config": {
+    "project": {
+      "name": "cifar10_distributed_training",
+      "seed": 42
+    },
+    "data": {
+      "root": "data",
+      "dataset": "CIFAR10",
+      "num_classes": 10,
+      "image_size": 32,
+      "num_workers": 2,
+      "validation_fraction": 0.1,
+      "download": false,
+      "pin_memory": true
+    },
+    "model": {
+      "name": "resnet18",
+      "pretrained": false
+    },
+    "training": {
+      "epochs": 30,
+      "global_batch_size": 128,
+      "learning_rate": 0.01,
+      "momentum": 0.9,
+      "weight_decay": 0.0005,
+      "optimizer": "sgd",
+      "scheduler": "cosine_annealing",
+      "loss_function": "cross_entropy",
+      "precision": "fp32",
+      "device": "mps",
+      "deterministic": false,
+      "pilot": true
+    },
+    "distributed": {
+      "world_size": 1,
+      "backend": "auto",
+      "strategy": "ddp"
+    },
+    "benchmark": {
+      "repetitions": 3,
+      "warmup_epochs": 1,
+      "profile_communication": false
+    },
+    "smoke_test": {
+      "epochs": 1,
+      "max_batches": 5
+    },
+    "output": {
+      "results_dir": "results",
+      "checkpoint_dir": "checkpoints",
+      "save_checkpoint": false,
+      "log_interval": 50
+    }
+  },
+  "system_info": {
+    "python_version": "3.12.16",
+    "platform": "macOS-26.7.3-arm64-arm-64bit",
+    "architecture": "arm64",
+    "processor": "arm",
+    "torch_version": "2.16.0",
+    "cuda_available": false,
+    "cuda_version": null,
+    "cuda_device_count": 0,
+    "cuda_devices": [],
+    "mps_available": true,
+    "distributed_available": true,
+    "gloo_available": true,
+    "nccl_available": false
+  },
+  "git": {
+    "available": true,
+    "commit": "6c2d7331d9decc3113197148165cf1f66553baf7",
+    "branch": "feature/baseline-implementation",
+    "dirty": true
+  },
+  "trials": [
+    {
+      "measured_batches": 50,
+      "measured_samples": 6400,
+      "measured_time_seconds": 10.723217250000744,
+      "data_wait_seconds": 0.372518375996151,
+      "data_wait_percent": 3.4739422629540138,
+      "throughput_images_per_second": 596.8358050378544,
+      "final_batch_loss": 2.0817935466766357,
+      "workers": 0,
+      "iterator_initialization_seconds": 6.125000072643161e-05,
+      "first_batch_latency_seconds": 0.007411417002003873,
+      "warmup_batches": 10,
+      "warmup_time_seconds": 2.213125416001276,
+      "total_trial_seconds": 12.95723083300254,
+      "repetition": 1
+    },
+    {
+      "measured_batches": 50,
+      "measured_samples": 6400,
+      "measured_time_seconds": 10.369574415999523,
+      "data_wait_seconds": 0.007429959994624369,
+      "data_wait_percent": 0.07165154225770794,
+      "throughput_images_per_second": 617.1902281857634,
+      "final_batch_loss": 2.089111804962158,
+      "workers": 2,
+      "iterator_initialization_seconds": 2.401931083000818,
+      "first_batch_latency_seconds": 2.4223826250017737,
+      "warmup_batches": 10,
+      "warmup_time_seconds": 2.20028183300019,
+      "total_trial_seconds": 24.997716124998988,
+      "repetition": 1
+    },
+    {
+      "measured_batches": 50,
+      "measured_samples": 6400,
+      "measured_time_seconds": 10.373748542002431,
+      "data_wait_seconds": 0.007276415992237162,
+      "data_wait_percent": 0.070142590817346,
+      "throughput_images_per_second": 616.9418869261136,
+      "final_batch_loss": 2.087985038757324,
+      "workers": 4,
+      "iterator_initialization_seconds": 4.284313750002184,
+      "first_batch_latency_seconds": 4.308063250002306,
+      "warmup_batches": 10,
+      "warmup_time_seconds": 2.1961374999991676,
+      "total_trial_seconds": 36.88647920800213,
+      "repetition": 1
+    },
+    {
+      "measured_batches": 50,
+      "measured_samples": 6400,
+      "measured_time_seconds": 10.364979459001916,
+      "data_wait_seconds": 0.006869416025438113,
+      "data_wait_percent": 0.0662752497736218,
+      "throughput_images_per_second": 617.4638382367118,
+      "final_batch_loss": 2.089111804962158,
+      "workers": 2,
+      "iterator_initialization_seconds": 2.3644976249997853,
+      "first_batch_latency_seconds": 2.3832025000010617,
+      "warmup_batches": 10,
+      "warmup_time_seconds": 2.096530499999062,
+      "total_trial_seconds": 24.85028450000027,
+      "repetition": 2
+    },
+    {
+      "measured_batches": 50,
+      "measured_samples": 6400,
+      "measured_time_seconds": 10.362541665999743,
+      "data_wait_seconds": 0.007380168008239707,
+      "data_wait_percent": 0.0712196702904904,
+      "throughput_images_per_second": 617.6090969070714,
+      "final_batch_loss": 2.087985038757324,
+      "workers": 4,
+      "iterator_initialization_seconds": 4.255603291996522,
+      "first_batch_latency_seconds": 4.275742957997863,
+      "warmup_batches": 10,
+      "warmup_time_seconds": 2.187237374997494,
+      "total_trial_seconds": 36.833569291997264,
+      "repetition": 2
+    },
+    {
+      "measured_batches": 50,
+      "measured_samples": 6400,
+      "measured_time_seconds": 10.399395083000854,
+      "data_wait_seconds": 0.2812525430126698,
+      "data_wait_percent": 2.704508683129206,
+      "throughput_images_per_second": 615.4204113719674,
+      "final_batch_loss": 2.0817935466766357,
+      "workers": 0,
+      "iterator_initialization_seconds": 4.916699981549755e-05,
+      "first_batch_latency_seconds": 0.006505749999632826,
+      "warmup_batches": 10,
+      "warmup_time_seconds": 2.1151799589970324,
+      "total_trial_seconds": 12.521676166998077,
+      "repetition": 2
+    },
+    {
+      "measured_batches": 50,
+      "measured_samples": 6400,
+      "measured_time_seconds": 10.50788399999874,
+      "data_wait_seconds": 0.031942671004799195,
+      "data_wait_percent": 0.30398766302333585,
+      "throughput_images_per_second": 609.0664876011924,
+      "final_batch_loss": 2.087985038757324,
+      "workers": 4,
+      "iterator_initialization_seconds": 4.300801958001102,
+      "first_batch_latency_seconds": 4.322735875000944,
+      "warmup_batches": 10,
+      "warmup_time_seconds": 2.23271004200069,
+      "total_trial_seconds": 37.072562083001685,
+      "repetition": 3
+    },
+    {
+      "measured_batches": 50,
+      "measured_samples": 6400,
+      "measured_time_seconds": 10.485640999999305,
+      "data_wait_seconds": 0.5201439579759608,
+      "data_wait_percent": 4.960535631307569,
+      "throughput_images_per_second": 610.3584892902994,
+      "final_batch_loss": 2.0817935466766357,
+      "workers": 0,
+      "iterator_initialization_seconds": 3.237499913666397e-05,
+      "first_batch_latency_seconds": 0.006336499998724321,
+      "warmup_batches": 10,
+      "warmup_time_seconds": 2.0887726250002743,
+      "total_trial_seconds": 12.58267799999885,
+      "repetition": 3
+    },
+    {
+      "measured_batches": 50,
+      "measured_samples": 6400,
+      "measured_time_seconds": 10.819048250003107,
+      "data_wait_seconds": 0.03111262399761472,
+      "data_wait_percent": 0.28757265222110256,
+      "throughput_images_per_second": 591.5492612761166,
+      "final_batch_loss": 2.089111804962158,
+      "workers": 2,
+      "iterator_initialization_seconds": 2.446748166999896,
+      "first_batch_latency_seconds": 2.467040250001446,
+      "warmup_batches": 10,
+      "warmup_time_seconds": 2.2758705409978575,
+      "total_trial_seconds": 25.570118875002663,
+      "repetition": 3
+    }
+  ],
+  "summary": [
+    {
+      "workers": 0,
+      "repetitions": 3,
+      "mean_throughput": 607.5382352333737,
+      "median_throughput": 610.3584892902994,
+      "throughput_std": 9.607927604727918,
+      "throughput_cv_percent": 1.5814523346069278,
+      "mean_first_batch_latency_seconds": 0.006751222333453673,
+      "mean_data_wait_percent": 3.7129955257969294,
+      "mean_total_trial_seconds": 12.687194999999823
+    },
+    {
+      "workers": 2,
+      "repetitions": 3,
+      "mean_throughput": 608.7344425661972,
+      "median_throughput": 617.1902281857634,
+      "throughput_std": 14.883432319014988,
+      "throughput_cv_percent": 2.4449794981654054,
+      "mean_first_batch_latency_seconds": 2.4242084583347605,
+      "mean_data_wait_percent": 0.1418331480841441,
+      "mean_total_trial_seconds": 25.13937316666731
+    },
+    {
+      "workers": 4,
+      "repetitions": 3,
+      "mean_throughput": 614.5391571447925,
+      "median_throughput": 616.9418869261136,
+      "throughput_std": 4.751197348012195,
+      "throughput_cv_percent": 0.77313175129258,
+      "mean_first_batch_latency_seconds": 4.302180694333704,
+      "mean_data_wait_percent": 0.14844997471039076,
+      "mean_total_trial_seconds": 36.93087019433369
+    }
+  ],
+  "total_runtime_seconds": 346.5419847919984
+}

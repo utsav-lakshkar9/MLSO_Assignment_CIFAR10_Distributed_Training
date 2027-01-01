@@ -66,3 +66,117 @@ Communication timing should be reported as **time per step** and as a percentage
 ## Run evidence
 
 Store raw metrics logs, commands, system details, profiler exports, commit SHA, and test results. Never substitute estimated or synthetic data for measured outcomes.
+
+## Formal benchmark protocol — configuration freeze
+
+The proposed workload is defined in configs/formal.yaml.
+
+### Strong-scaling workload
+
+| World size | Local batch | Steps per epoch | Global samples |
+|---|---:|---:|---:|
+| 1 | 128 | 351 | 44,928 |
+| 2 | 64 | 351 | 44,928 |
+| 4 | 32 | 351 | 44,928 |
+
+All configurations use:
+
+- The same stratified 45,000/5,000 train-validation split.
+- The same official 10,000-image test partition.
+- Global batch size 128.
+- 24 training epochs.
+- 8,424 optimizer steps per rank.
+- 1,078,272 global training image presentations.
+- Identical model, optimizer, scheduler and precision.
+- Identical evaluation frequency and metric definitions.
+
+Seventy-two training samples are omitted per epoch through
+the configured drop-last policy.
+
+### Evaluation protocol
+
+Validation is performed after every training epoch.
+
+Official test evaluation is performed at epochs:
+
+    4, 8, 12, 16, 20, 24
+
+Each scheduled test evaluation processes all 10,000 images.
+
+The final epoch is evaluated only once. Its metrics are
+also persisted as the final official test result.
+
+Official test metrics must not influence hyperparameter
+selection, early stopping or checkpoint selection.
+
+### Timing protocol
+
+Training epoch time includes:
+
+- Data loading and host-to-device transfers.
+- Forward propagation.
+- Backward propagation.
+- Gradient synchronization where applicable.
+- Optimizer updates.
+- Required device synchronization.
+
+Training epoch time excludes:
+
+- Validation and official test evaluation.
+- Checkpoint persistence.
+- Experiment initialization.
+
+Report separately:
+
+- Total training time across all 24 epochs.
+- Mean training epoch time.
+- Steady-state epoch time excluding epoch 1.
+- Validation and official test evaluation durations.
+- Total end-to-end experiment runtime.
+
+Epoch 1 remains part of the actual training workload and
+the cumulative training-time convergence curve.
+
+The configured warmup_epochs value identifies the initial
+epoch excluded from steady-state timing summaries. It does
+not introduce an additional training epoch.
+
+The current baseline trainer records all epochs. Warm-up
+exclusion is performed during benchmark analysis.
+
+### Repetition policy
+
+Run three independent repetitions per selected configuration.
+
+Each repetition starts from a freshly initialized model
+using the same configured seed.
+
+Report individual measurements, mean and standard deviation.
+
+The repetitions setting describes the protocol; the trainer
+does not automatically launch multiple independent runs.
+
+### Communication measurement
+
+Measure collective communication separately from computation.
+
+Distinguish summed collective duration from exposed
+communication overhead because communication may overlap
+backward computation.
+
+If profiling materially changes runtime, collect profiling
+measurements in separate, matched runs and disclose this.
+
+### Hardware comparability
+
+Use the same hardware class, software environment, precision
+and timing definitions for baseline and distributed runs.
+
+The benchmark platform remains pending agreement.
+
+Automatic CUDA DataLoader resolution currently selects two
+workers per training rank. This is a provisional setting,
+not a measured CUDA optimization result.
+
+Record the effective worker count and any platform-specific
+configuration changes before collecting formal measurements.

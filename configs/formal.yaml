@@ -1,0 +1,46 @@
+project:
+  name: cifar10_distributed_training
+  seed: 42
+data:
+  root: data
+  dataset: CIFAR10
+  num_classes: 10
+  image_size: 32
+  num_workers: auto
+  validation_fraction: 0.1
+  download: true
+  pin_memory: true
+model:
+  name: resnet18
+  pretrained: false
+training:
+  epochs: 24
+  global_batch_size: 128
+  learning_rate: 0.01
+  momentum: 0.9
+  weight_decay: 0.0005
+  optimizer: sgd
+  scheduler: cosine_annealing
+  loss_function: cross_entropy
+  precision: fp32
+  device: auto
+  deterministic: false
+  pilot: false
+  formal_benchmark: true
+distributed:
+  world_size: 1
+  backend: auto
+  strategy: ddp
+benchmark:
+  repetitions: 3
+  warmup_epochs: 1
+  profile_communication: false
+  test_interval_epochs: 4
+smoke_test:
+  epochs: 1
+  max_batches: 5
+output:
+  results_dir: results/formal
+  checkpoint_dir: checkpoints/formal
+  save_checkpoint: true
+  log_interval: 50

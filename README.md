@@ -85,3 +85,53 @@ Only completed, evidenced work counts toward final contribution credit; provisio
 ## Academic integrity and evidence
 
 No fabricated measurements, screenshots, citations, or contribution claims. Record hardware, software versions, commands, seeds, logs, timing definitions, and result provenance. Update these Markdown files as actual implementation decisions and evidence become available.
+
+## Formal benchmark configuration
+
+The proposed common benchmark configuration is available at
+`configs/formal.yaml`.
+
+| Parameter | Value |
+|---|---|
+| Architecture | CIFAR-10 ResNet-18 |
+| Training / validation / test | 45,000 / 5,000 / 10,000 |
+| Epochs | 24 |
+| Global batch size | 128 |
+| Learning rate | 0.01 |
+| Optimizer | SGD |
+| Scheduler | Cosine annealing |
+| Precision | FP32 |
+| Official test interval | 4 epochs |
+| Independent repetitions | 3 |
+
+After confirming the common CUDA execution platform,
+execute one formal baseline run with:
+
+    python -m src.train_baseline \
+        --config configs/formal.yaml \
+        --device cuda
+
+For a development smoke test:
+
+    python -m src.train_baseline \
+        --config configs/formal.yaml \
+        --device cuda \
+        --smoke-test
+
+Formal results are stored under:
+
+    results/formal/baseline/
+
+Scheduled test evaluations are persisted in
+`test_history.json`, while the final official test
+evaluation is stored in `test_metrics.json`.
+
+The formal benchmark platform and distributed performance
+measurements are pending.
+
+See:
+
+- [Experiment plan](docs/experiment_plan.md)
+- [Integration contract](docs/integration_contract.md)
+- [Reproducibility guide](docs/reproducibility.md)
+- [Configuration review](docs/final_configuration_review.md)

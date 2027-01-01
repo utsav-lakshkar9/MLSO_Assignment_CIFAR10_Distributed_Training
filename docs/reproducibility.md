@@ -285,3 +285,219 @@ precision, workload and timing methodology.
 
 Local CPU and MPS smoke results must not be used as the
 single-device reference for a different GPU platform.
+
+## Validation-based pilot training
+
+A reproducible stratified split is available for hyperparameter
+selection without evaluating the official test dataset during
+pilot experiments.
+
+### Dataset partitioning
+
+| Partition | Images | Images per class |
+|---|---:|---:|
+| Training | 45,000 | 4,500 |
+| Validation | 5,000 | 500 |
+| Official test | 10,000 | 1,000 |
+
+The training and validation subsets are derived from the official
+50,000-image training partition using seed 42 and a validation
+fraction of 0.1.
+
+The subsets share underlying image storage but use independent
+transformation pipelines. Validation uses deterministic
+transformations without random training augmentation.
+
+### Verified split fingerprints
+
+SHA-256 fingerprints are calculated over the ordered indices
+encoded as little-endian int64 arrays.
+
+Training:
+
+    7e4256183a929d901b4d58ed6d3cf92959fbfd361ff86c668ff9d57edac75266
+
+Validation:
+
+    e205673867bbc0ac46124bb02c6c3500c9fb380ea1a76a41c9bac10ba2ef5745
+
+### Pilot execution
+
+Run a validation-based development smoke test:
+
+    python -m src.train_baseline --device mps --pilot --smoke-test
+
+Run validation-based training:
+
+    python -m src.train_baseline --device mps --pilot
+
+The optional training.pilot configuration field enables the
+same behavior when set to true.
+
+Without pilot mode, the existing baseline dataset and evaluation
+behavior remain unchanged.
+
+Pilot experiments produce validation-prefixed evaluation metrics.
+The evaluation_split field identifies the evaluated partition,
+and evaluation_is_partial identifies incomplete evaluation.
+
+### Verified development evidence
+
+- Run ID: 20261231T152206Z_5f65517d
+- Device: Apple M4 MPS
+- Training samples processed: 640
+- Validation samples processed: 640
+- Total runtime: 27.274634 seconds
+- All nine artifact verification checks passed.
+- 352 unit and integration tests passed.
+- One CUDA-dependent test was skipped.
+- Statement and branch coverage: 100%.
+- Pylint: 10/10.
+
+Detailed evidence is retained in:
+
+    results/diagnostics/validation_split_summary.json
+
+### Limitations
+
+The smoke test verifies functional integration rather than
+convergence or formal performance. Validation loss remains high
+at the initial learning rate of 0.1.
+
+DataLoader worker count and learning rate will be selected using
+controlled pilot experiments.
+
+The official test dataset was accessed during earlier development
+smoke tests, but is excluded from validation-based pilot runs.
+
+Formal benchmarks must use a clean committed codebase and a
+consistent workload across baseline and distributed configurations.
+
+## Local MPS DataLoader optimization
+
+A controlled development benchmark compared DataLoader worker
+counts of 0, 2 and 4 on Apple M4 MPS.
+
+### Experimental protocol
+
+- Training partition: 45,000 images.
+- Global batch size: 128.
+- Seed: 42.
+- Precision: FP32.
+- Temporary learning rate: 0.01.
+- Three independent repetitions per worker count.
+- Ten warm-up and fifty measured batches per trial.
+- Rotated execution order.
+- Fifteen-second cooldown between trials.
+- No official test evaluation or checkpointing.
+
+### Measured results
+
+| Workers | Mean images/s | CV (%) | Startup (s) | Trial (s) |
+|---|---:|---:|---:|---:|
+| 0 | 607.54 | 1.58 | 0.007 | 12.687 |
+| 2 | 608.73 | 2.44 | 2.424 | 25.139 |
+| 4 | 614.54 | 0.77 | 4.302 | 36.931 |
+
+Four workers improved mean steady-state throughput by only
+approximately 1.15% relative to zero workers.
+
+Zero workers reduced total short-trial runtime by approximately
+49.53% relative to two workers and 65.65% relative to four.
+
+### Configuration decision
+
+Use zero DataLoader workers for local MPS pilot experiments.
+
+This decision is based on comparable steady-state throughput,
+lower first-batch latency and lower multiprocessing overhead.
+
+The selected worker count is hardware-specific. Distributed
+CUDA experiments require separate worker-count consideration.
+
+### Limitations
+
+The benchmark started on battery power with Low Power Mode
+disabled and no recorded thermal warnings.
+
+The results represent short development trials rather than
+formal full-epoch measurements. Full-epoch runtime estimates
+are extrapolations.
+
+### Evidence
+
+    scripts/benchmark_dataloader.py
+    results/diagnostics/dataloader_benchmark.json
+    results/diagnostics/dataloader_selection.json
+
+All nine trials completed successfully.
+
+## Formal benchmark configuration and execution
+
+The proposed formal benchmark configuration is:
+
+    configs/formal.yaml
+
+The original configs/config.yaml remains available for
+legacy experiments and development compatibility.
+
+### Development evidence
+
+The following files document configuration selection:
+
+    results/diagnostics/validation_split_summary.json
+    results/diagnostics/dataloader_benchmark.json
+    results/diagnostics/dataloader_selection.json
+    results/diagnostics/learning_rate_analysis.json
+    results/diagnostics/convergence_analysis.json
+
+These results are development and optimization evidence,
+not formal distributed scaling measurements.
+
+### Formal baseline command
+
+After the common CUDA platform has been confirmed:
+
+    python -m src.train_baseline \
+        --config configs/formal.yaml \
+        --device cuda
+
+The command executes one independent formal run.
+
+Repeat it three times on the agreed platform to satisfy
+the proposed repetition protocol.
+
+For a CPU fallback, explicitly select the CPU device and
+use a comparable CPU distributed configuration.
+
+### Formal smoke verification
+
+    python -m src.train_baseline \
+        --config configs/formal.yaml \
+        --device cuda \
+        --smoke-test
+
+Smoke runs do not perform scheduled official test
+evaluation and must be excluded from formal analysis.
+
+### Data preparation
+
+Download and verify the CIFAR-10 dataset before timed
+formal measurements.
+
+Record the exact effective configuration, including
+whether dataset downloading was disabled after preparation.
+
+### Reproducibility limitations
+
+- Local optimization experiments used Apple MPS.
+- CUDA DataLoader performance has not been measured.
+- The independent 24-epoch cosine schedule is unverified.
+- Some development runs used a dirty Git working tree.
+- Identical seeds do not guarantee identical outcomes
+  across different devices or distributed configurations.
+- Actual multi-process distributed execution is pending.
+
+Formal runs should use a clean committed source revision
+and retain complete configuration, system information,
+Git provenance and raw measurement artifacts.
